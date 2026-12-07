@@ -3,10 +3,10 @@
 ## 已确认的选择
 
 - 仓库：`1401788197/ffmpeg-kit-next-ios`，公开，默认分支 `main`。
-- 上游候选：FFmpegKitNext `v9.0.2`，正式构建前记录对应 commit SHA。
-- Pod 名称草案：`FFmpegKitNextIOS`；Swift 导入模块沿用产物中的 `ffmpegkit`。
+- 上游：FFmpegKitNext `v9.0.2`，commit `9f04bf1e3c97def70b98e198cb80a57b43ef5b45`。
+- Pod 名称：`FFmpegKitNextIOS-GPL`；Swift 导入模块沿用产物中的 `ffmpegkit`。
 - 分发：GitHub Releases 二进制附件 + 固定版本的远程 Podspec。
-- 本次只初始化分发仓库，没有构建、发布 Release 或迁移任何应用依赖。
+- 第一版分发配置为 `9.0.2.1`，启用 x264、kvazaar 和 Apple 系统编解码支持。实际编译和运行验收结果记录在产物 `BUILD-MANIFEST.json` 中；仓库代码存在不代表 Release 附件已经上传。
 
 ## 包管理方式
 
@@ -15,8 +15,8 @@
 首个经过验证的版本发布后，Podfile 的形式如下。`<release-tag>` 必须替换成真实存在的不可变 tag；当前尚无该文件或 Release。
 
 ```ruby
-pod 'FFmpegKitNextIOS',
-    :podspec => 'https://raw.githubusercontent.com/1401788197/ffmpeg-kit-next-ios/<release-tag>/FFmpegKitNextIOS.podspec'
+pod 'FFmpegKitNextIOS-GPL',
+    :podspec => 'https://raw.githubusercontent.com/1401788197/ffmpeg-kit-next-ios/<release-tag>/FFmpegKitNextIOS-GPL.podspec'
 ```
 
 Podspec 内的 `source.http` 指向 GitHub Releases ZIP，`sha256` 必须由实际 ZIP 生成。避免用 `:git` 代替该入口：克隆仅含脚本和配置的仓库不会自动获得 Release 附件。
@@ -47,11 +47,44 @@ BUILD-MANIFEST.json
 
 ## 构建变体
 
-基础变体不启用 `--enable-gpl`，也不包含 `libx264`。GPL 变体如需 x264，显式启用 `--enable-gpl --enable-lib-x264`，并使用独立的 Pod 名称、ZIP 与许可清单。两个变体不能同时链接进同一应用。
+本次实现 GPL 变体，启用 `--enable-gpl --enable-lib-x264 --enable-lib-kvazaar`。此外显式开启 VideoToolbox、AudioToolbox、zlib、bzip2 和 libiconv。未来若提供基础变体，必须使用独立 Pod 名称、ZIP 与许可清单；两个变体不能同时链接进同一应用。
 
-这只是变体设计，尚未确定最终开关或执行构建。正式实现需盘点 VideoToolbox、AudioToolbox、音频编解码、HEVC、滤镜等实际依赖。不能把默认最小构建视为旧 `full` 包的等价替代。
+该配置保留原生 AAC、H.264/HEVC 解码、MP4/MOV、PNG/JPEG，以及裁剪、旋转、缩放、叠图、混音等默认内置功能。它不承诺与旧 `full` 包所有可选外部库等价；消费方必须对照自己的命令和素材验收。
 
-FFmpegKitNext 官方 Apple 文档要求 Xcode 26+。具体构建脚本和运行环境在实施构建时锁定；本仓库尚未提供经过验证的自动构建工作流。
+FFmpegKitNext 官方 Apple 文档要求 Xcode 26+。使用 `scripts/build.py` 可准备固定源码并构建，`--prepare-only` 只下载与校验源码。构建记录包含 Xcode、SDK、工具版本、全部参数和实际完成状态，不继承调用方令牌等环境变量。
+
+## 本地验收与打包
+
+构建后先对实际产物执行 `scripts/verify-frameworks.py`：核对全部 8 个动态 framework、真机/模拟器 slice、Mach-O 平台与部署版本、可移植的链接依赖，以及 `ffmpegkit` 模块声明。这个检查不能代替运行验证。
+
+使用 `xcrun simctl list devices available` 选择独立 SDK 验证用的模拟器后，执行：
+
+```sh
+brew install xcodegen
+python3 scripts/smoke-test.py --frameworks build/upstream/prebuilt/bundle-apple-xcframework-ios-15.0 --simulator <明确的模拟器UDID>
+```
+
+此验证只生成合成素材，覆盖编码器、解码器、格式和滤镜注册、x264 裁剪旋转、kvazaar 编码、媒体探测、解码、进度和取消。完整结果写入 `build/smoke/smoke-result.json`；实际发布清单只保留检查结果，不包含设备标识。
+
+```sh
+python3 scripts/package.py \
+  --upstream build/upstream \
+  --frameworks build/upstream/prebuilt/bundle-apple-xcframework-ios-15.0 \
+  --build-record build/build-record.json \
+  --output dist
+```
+
+打包只接受成功的真实构建记录。它生成二进制 ZIP、对应源码归档、许可文本、构建清单、真实 SHA-256 和正式 Podspec。输出标记为候选产物；发布前仍需执行运行验收和 CocoaPods 消费验证。
+
+```sh
+python3 scripts/verify-pod.py --dist dist --output build/pod-consumer
+```
+
+该命令仅为本地验收生成临时下载地址，在独立 Swift 工程中执行 CocoaPods 安装与双架构模拟器编译，不修改正式 Podspec。需要 CocoaPods、XcodeGen 和可运行 CocoaPods 的 Ruby；环境有多个 Ruby 时可用 `--ruby <ruby可执行路径>` 明确指定。
+
+解压源码归档后，可运行其中的 `distribution/scripts/rebuild-from-source.py --prepare-only` 核对源码树和离线缓存；不带此选项会执行重新编译。归档内的临时 Git 元数据是为兼容上游构建脚本生成的 synthetic commit，原始提交保存在清单中，不能把两者混为一谈。
+
+源码归档只收录明确列出的组件及打包工程，不包含应用源码、私有素材、运行日志、Git 凭据或构建缓存。二进制和源码必须在同一个不可变 Release 发布；原始模板仅供结构参考，不用它替代正式 Podspec。
 
 ## 发布前验收
 
