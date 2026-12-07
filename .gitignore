@@ -1,0 +1,8 @@
+.DS_Store
+build/
+dist/
+upstream/
+*.xcframework/
+*.framework/
+*.zip
+*.tar.gz
