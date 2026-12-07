@@ -1,8 +1,11 @@
 .DS_Store
 build/
 dist/
+dist-*/
 upstream/
 *.xcframework/
 *.framework/
 *.zip
 *.tar.gz
+__pycache__/
+*.pyc
