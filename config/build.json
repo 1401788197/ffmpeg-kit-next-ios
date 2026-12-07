@@ -1,0 +1,23 @@
+{
+  "distribution_version": "9.0.2.1",
+  "pod_name": "FFmpegKitNextIOS-GPL",
+  "tag": "v9.0.2.1",
+  "upstream": {
+    "url": "https://github.com/arthenica/ffmpeg-kit-next.git",
+    "ref": "v9.0.2",
+    "commit": "9f04bf1e3c97def70b98e198cb80a57b43ef5b45"
+  },
+  "sources": {
+    "ffmpeg": {"url": "https://github.com/arthenica/FFmpeg.git", "ref": "n9.0.2", "commit": "946fcce07b6dcd0331c8cc609192aeff5e1924f8", "path": "src/ffmpeg"},
+    "x264": {"url": "https://github.com/arthenica/x264.git", "commit": "b35605ace3ddf7c1a5d67a2eb553f034aef41d55", "path": "src/x264"},
+    "kvazaar": {"url": "https://github.com/arthenica/kvazaar.git", "ref": "v2.3.2", "commit": "6040962bed5cc68c5ad01234c38c08b8b2822068", "path": "src/kvazaar"},
+    "config": {"url": "https://github.com/arthenica/gnu-config.git", "ref": "v20210814", "commit": "805517123cbfe33d17c989a18e78c5789fab0437", "path": ".tmp/source/config"}
+  },
+  "arguments": [
+    "-x", "--target=15.0", "--no-bitcode", "--arch=arm64,arm64-simulator,x86-64",
+    "--enable-gpl", "--enable-lib-x264", "--enable-lib-kvazaar",
+    "--enable-lib-ios-videotoolbox", "--enable-lib-ios-audiotoolbox",
+    "--enable-lib-ios-zlib", "--enable-lib-ios-bzip2", "--enable-lib-ios-libiconv",
+    "--package-name=ffmpeg-kit-next-ios-gpl"
+  ]
+}
