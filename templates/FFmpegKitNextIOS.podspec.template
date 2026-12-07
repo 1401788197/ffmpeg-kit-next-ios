@@ -1,0 +1,20 @@
+# 结构模板，不是已发布或可安装的 Podspec。
+# 必须在实际构建、校验和消费工程验证后替换全部占位内容。
+# GPL 变体使用独立名称和独立产物，不与基础变体同时链接。
+Pod::Spec.new do |s|
+  s.name = 'FFmpegKitNextIOS'
+  s.version = '<distribution-version>'
+  s.summary = 'Community-maintained FFmpegKitNext XCFramework distribution for iOS.'
+  s.homepage = 'https://github.com/1401788197/ffmpeg-kit-next-ios'
+  s.author = { 'Jackson' => 'https://github.com/1401788197' }
+  s.license = { :type => '<actual-artifact-license>', :file => 'LICENSES/<license-file>' }
+  s.ios.deployment_target = '15.0'
+  s.source = {
+    :http => 'https://github.com/1401788197/ffmpeg-kit-next-ios/releases/download/<release-tag>/<actual-artifact>.zip',
+    :sha256 => '<actual-zip-sha256>'
+  }
+  s.vendored_frameworks = 'Frameworks/*.xcframework'
+  # 只有实际产物模块名确认后，才保留此项。
+  s.module_name = 'ffmpegkit'
+  # 静态/动态 framework 和额外链接依赖以实际构建产物为准；不照抄旧包的 static_framework。
+end
